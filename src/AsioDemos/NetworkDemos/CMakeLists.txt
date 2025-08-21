@@ -41,6 +41,15 @@ add_executable(chat_client
 )
 target_link_libraries(chat_client PRIVATE Threads::Threads)
 
+# 消息编解码演示程序
+add_executable(msgdemo
+    ${CMAKE_CURRENT_SOURCE_DIR}/msgdemo.cpp
+)
+# msgdemo 不需要线程库，因为不涉及网络操作
+target_include_directories(msgdemo PRIVATE 
+    ${CMAKE_CURRENT_SOURCE_DIR}/chat_v1  # 让它能找到 chat_message_v1.hpp
+)
+
 # 为所有目标添加编译定义（如果需要）
 foreach(target chat_server chat_client)
     target_compile_definitions(${target} PRIVATE
