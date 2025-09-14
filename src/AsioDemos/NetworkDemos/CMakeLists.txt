@@ -10,6 +10,7 @@ endif()
 include_directories(
     ${ASIO_INCLUDE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_CURRENT_SOURCE_DIR}/chat_v1
 )
 
 # 查找线程库
@@ -18,17 +19,6 @@ find_package(Threads REQUIRED)
 # 设置编译选项
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-# Echo 示例程序
-# add_executable(async_tcp_echo_server
-#     ${CMAKE_CURRENT_SOURCE_DIR}/SocketDemos/echo/async_tcp_echo_server.cpp
-# )
-# target_link_libraries(async_tcp_echo_server PRIVATE Threads::Threads)
-
-# add_executable(blocking_tcp_echo_client
-#     ${CMAKE_CURRENT_SOURCE_DIR}/SocketDemos/echo/blocking_tcp_echo_client.cpp
-# )
-# target_link_libraries(blocking_tcp_echo_client PRIVATE Threads::Threads)
 
 # Chat 示例程序
 add_executable(chat_server
@@ -49,6 +39,39 @@ add_executable(msgdemo
 target_include_directories(msgdemo PRIVATE 
     ${CMAKE_CURRENT_SOURCE_DIR}/chat_v1  # 让它能找到 chat_message_v1.hpp
 )
+
+# chat_v1_server
+set(CHAT_V1_SERVER_SOURCES
+chat_v1/main.cpp
+chat_v1/codec/MessageV1Codec.cpp
+chat_v1/chatroom/ChatRoom.cpp
+chat_v1/directory/RoomDirectory.cpp
+chat_v1/chatsession/ChatSession.cpp
+chat_v1/messageroute/MessageRouter.cpp
+)
+
+set(CHAT_V1_CLIENT_SOURCES
+chat_v1/chatclient/ChatClient.cpp
+)
+
+add_executable(chat_v1_server ${CHAT_V1_SERVER_SOURCES})
+target_compile_definitions(chat_v1_server PRIVATE ASIO_STANDALONE ASIO_NO_DEPRECATED)
+target_link_libraries(chat_v1_server PRIVATE Threads::Threads)
+
+add_executable(chat_v1_client ${CHAT_V1_CLIENT_SOURCES})
+target_compile_definitions(chat_v1_client PRIVATE ASIO_STANDALONE ASIO_NO_DEPRECATED)
+target_link_libraries(chat_v1_client PRIVATE Threads::Threads)
+
+# 可选：编译 codec_test
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/chat_v1/test/codec_test.cpp")
+    add_executable(chat_v1_codec_test
+        chat_v1/test/codec_test.cpp
+        chat_v1/codec/MessageV1Codec.cpp
+    )
+    target_compile_definitions(chat_v1_codec_test PRIVATE ASIO_STANDALONE ASIO_NO_DEPRECATED)
+    target_link_libraries(chat_v1_codec_test PRIVATE Threads::Threads)
+    target_include_directories(chat_v1_codec_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/chat_v1)
+endif()
 
 # 为所有目标添加编译定义（如果需要）
 foreach(target chat_server chat_client)

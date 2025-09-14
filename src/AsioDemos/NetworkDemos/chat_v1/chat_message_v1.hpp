@@ -90,6 +90,19 @@ public:
 	bool decode_header(){
 		if(buf_.size() < kHeaderSize) return false;
 		const uint8_t* p = reinterpret_cast<const uint8_t*>(buf_.data());
+
+		/* 版本号验证 */
+		uint8_t ver = p[0];
+		if(ver != 1) {  // 假设支持版本1-10
+			return false;
+		}
+
+		/* 消息类型验证 */
+		uint8_t type = p[1];
+		if(type == 0 || type > static_cast<uint8_t>(MsgType::MSG_TYPE_PONG)) {
+			return false;
+		}
+
 		hdr_.ver = p[0]; hdr_.type = p[1];
 		hdr_.flags = be16(&p[2]);
 		hdr_.seq   = be32(&p[4]);
@@ -99,9 +112,11 @@ public:
 	}
 
 	// 消息头编码
-	void encode_header_and_resize(){
+	bool encode_header_and_resize(){
 		/* 1. 更新消息头中的 body_len 字段 */
 		hdr_.body_len = static_cast<uint32_t>(body_length());
+		if(hdr_.body_len > kMaxBodyLen) 
+			return false;
 
 		/* 2. 创建临时缓冲区并预分配12字节 */
 		std::string h; h.reserve(kHeaderSize);
@@ -115,6 +130,7 @@ public:
 
 		/* 4. 将信息头复制到 buf_ 中 */
 		std::copy(h.data(), h.data() + kHeaderSize, buf_.begin());
+		return true;
 	}
 	
 	// 体设置/追加（TLV）
